@@ -90,9 +90,46 @@ describe('database configuration', () => {
           JWT_SECRET: 'test-jwt-secret',
           JWT_EXPIRES_IN: '1h',
           SEED_USER_PASSWORD: 'seed-password',
+          REDIS_HOST: 'redis',
+          REDIS_PORT: '6379',
+          REDIS_PASSWORD: 'redis-password',
+          REDIS_VEHICLE_CACHE_TTL_SECONDS: '60',
         }),
       ).toEqual(
         expect.objectContaining({
+          JWT_SECRET: 'test-jwt-secret',
+          JWT_EXPIRES_IN: '1h',
+          SEED_USER_PASSWORD: 'seed-password',
+          REDIS_HOST: 'redis',
+          REDIS_PORT: '6379',
+          REDIS_PASSWORD: 'redis-password',
+          REDIS_VEHICLE_CACHE_TTL_SECONDS: '60',
+        }),
+      );
+    });
+
+    it('requires Redis settings outside test environments', () => {
+      expect(() =>
+        validateEnvironment({
+          NODE_ENV: 'production',
+          JWT_SECRET: 'test-jwt-secret',
+          JWT_EXPIRES_IN: '1h',
+          SEED_USER_PASSWORD: 'seed-password',
+        }),
+      ).toThrow(/REDIS_HOST/);
+    });
+
+    it('allows tests to boot without live Redis settings', () => {
+      expect(
+        validateEnvironment({
+          NODE_ENV: 'test',
+          JWT_SECRET: 'test-jwt-secret',
+          JWT_EXPIRES_IN: '1h',
+          SEED_USER_PASSWORD: 'seed-password',
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          NODE_ENV: 'test',
           JWT_SECRET: 'test-jwt-secret',
           JWT_EXPIRES_IN: '1h',
           SEED_USER_PASSWORD: 'seed-password',

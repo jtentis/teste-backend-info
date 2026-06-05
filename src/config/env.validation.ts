@@ -6,12 +6,17 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  ValidateIf,
   Max,
   Min,
   validateSync,
 } from 'class-validator';
 
 class EnvironmentVariables {
+  @IsOptional()
+  @IsString()
+  NODE_ENV?: string;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -30,6 +35,29 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   SEED_USER_PASSWORD!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  REDIS_HOST!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT!: number;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  REDIS_PASSWORD!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  REDIS_VEHICLE_CACHE_TTL_SECONDS!: number;
 }
 
 export function validateEnvironment(

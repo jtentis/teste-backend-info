@@ -3,10 +3,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
 
+import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { VehicleModelResponseDto } from '../vehicle-models/dto/vehicle-model-response.dto';
 import { VehicleModel } from '../vehicle-models/vehicle-model.entity';
@@ -47,6 +49,8 @@ export class VehiclesService {
     @Inject(VEHICLES_REPOSITORY)
     private readonly vehiclesRepository: VehiclesRepository,
     private readonly vehicleModelsService: VehicleModelsService,
+    @Optional()
+    private readonly vehicleCacheService?: VehicleCacheService,
   ) {}
 
   async create(
@@ -72,6 +76,12 @@ export class VehiclesService {
   async findAll(
     filters: VehicleListFilters = {},
   ): Promise<VehicleResponseDto[]> {
+    const cachedVehicles = await this.vehicleCacheService?.getList(filters);
+
+    if (cachedVehicles !== undefined) {
+      return cachedVehicles;
+    }
+
     const where = this.buildListWhere(filters);
     const vehicles = await this.vehiclesRepository.find({
       where,
@@ -79,15 +89,29 @@ export class VehiclesService {
       order: { license_plate: 'ASC' },
     } as never);
 
-    return vehicles
+    const response = vehicles
       .filter((vehicle) => this.hasActiveVehicleRelations(vehicle))
       .map(VehicleResponseDto.fromEntity);
+
+    await this.vehicleCacheService?.setList(filters, response);
+
+    return response;
   }
 
   async findOne(id: string): Promise<VehicleResponseDto> {
+    const cachedVehicle = await this.vehicleCacheService?.getById(id);
+
+    if (cachedVehicle !== undefined) {
+      return cachedVehicle;
+    }
+
     const vehicle = await this.findActiveVehicle(id);
 
-    return VehicleResponseDto.fromEntity(vehicle);
+    const response = VehicleResponseDto.fromEntity(vehicle);
+
+    await this.vehicleCacheService?.setById(id, response);
+
+    return response;
   }
 
   async update(
@@ -175,7 +199,10 @@ export class VehiclesService {
 
   private async saveVehicle(vehicle: Vehicle): Promise<Vehicle> {
     try {
-      return await this.vehiclesRepository.save(vehicle);
+      const savedVehicle = await this.vehiclesRepository.save(vehicle);
+      await this.vehicleCacheService?.invalidateVehicles();
+
+      return savedVehicle;
     } catch (error) {
       if (this.isSqlServerUniqueViolation(error)) {
         throw new ConflictException('Active vehicle identifier already exists');

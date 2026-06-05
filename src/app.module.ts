@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { AuthModule } from './auth/auth.module';
 import { BrandsModule } from './brands/brands.module';
+import { CacheModule } from './cache/cache.module';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
@@ -18,6 +19,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
       validate: validateEnvironment,
     }),
     DatabaseModule,
+    CacheModule,
     HealthModule,
     UsersModule,
     BrandsModule,

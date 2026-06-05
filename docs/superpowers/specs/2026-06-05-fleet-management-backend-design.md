@@ -56,6 +56,23 @@ Rotas principais:
 
 Todas as rotas serao protegidas por JWT, exceto login e health check. A API usara `/vehicle-models` para evitar ambiguidade, mesmo que a tabela relacional se chame `models`.
 
+## Swagger e OpenAPI
+
+O projeto tera documentacao Swagger detalhada via `@nestjs/swagger`, exposta em `/docs`. O documento OpenAPI devera descrever autenticacao JWT Bearer, tags por modulo, DTOs de entrada e saida, codigos de resposta, exemplos de payload e erros esperados.
+
+Cada controller tera tags claras:
+
+- `Auth`
+- `Users`
+- `Brands`
+- `Vehicle Models`
+- `Vehicles`
+- `Health`
+
+DTOs terao exemplos representativos para criacao, atualizacao, listagem e retorno por id. Endpoints protegidos indicarao `BearerAuth`. Respostas documentadas incluirao, conforme aplicavel, `200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found` e `409 Conflict`.
+
+O README em portugues apontara para `/docs`, explicara como autenticar no Swagger com o token JWT e indicara o usuario seed `aivacol` para testes locais.
+
 ## Validacoes
 
 Vehicle exigira `license_plate`, `chassis`, `renavam`, `year` e `model_id`. A placa sera normalizada para uppercase. `year` aceitara valores inteiros entre `1900` e `ano atual + 1`. `model_id` deve apontar para Vehicle Model ativo.
@@ -92,4 +109,4 @@ Os testes cobrirao:
 
 ## Entrega
 
-O README em portugues explicara instalacao, variaveis de ambiente, Docker Compose, migrations, seed, execucao, testes e exemplos de uso. A entrega incluira scripts de execucao, `.env.example`, migrations e `seed_vehicles.json`.
+O README em portugues explicara instalacao, variaveis de ambiente, Docker Compose, migrations, seed, execucao, testes, Swagger e exemplos de uso. A entrega incluira scripts de execucao, `.env.example`, migrations e `seed_vehicles.json`.

@@ -37,6 +37,12 @@ describe('VehicleModelsService', () => {
     );
   }
 
+  function duplicateSqlServerDriverError(constraint: string): Error {
+    return Object.assign(new Error('Query failed'), {
+      driverError: duplicateSqlServerError(constraint),
+    });
+  }
+
   function brand(overrides: Partial<Brand> = {}): Brand {
     return {
       id: 'brand-id',
@@ -219,6 +225,27 @@ describe('VehicleModelsService', () => {
       repository({
         save: jest.fn(async () => {
           throw duplicateSqlServerError('IX_models_active_brand_name');
+        }),
+      }) as never,
+      brandsService(brandsRepository),
+    );
+
+    await expect(
+      service.create({ name: 'FH', brand_id: activeBrand.id }, currentUser),
+    ).rejects.toMatchObject({
+      constructor: ConflictException,
+      message: 'Active vehicle model name already exists for this brand',
+    });
+  });
+
+  it('maps nested SQL Server driver duplicate model save errors to conflict', async () => {
+    const activeBrand = brand();
+    const brandsRepository = new InMemoryBrandsRepository();
+    await brandsRepository.save(activeBrand);
+    const service = new VehicleModelsService(
+      repository({
+        save: jest.fn(async () => {
+          throw duplicateSqlServerDriverError('IX_models_active_brand_name');
         }),
       }) as never,
       brandsService(brandsRepository),

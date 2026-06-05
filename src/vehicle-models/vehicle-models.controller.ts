@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -47,9 +56,12 @@ export class VehicleModelsController {
   @Get(':id')
   @ApiOperation({ summary: 'Get active vehicle model by id' })
   @ApiResponse({ status: 200, type: VehicleModelResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid vehicle model id' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Vehicle model not found' })
-  findOne(@Param('id') id: string): Promise<VehicleModelResponseDto> {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<VehicleModelResponseDto> {
     return this.vehicleModelsService.findOne(id);
   }
 
@@ -64,7 +76,7 @@ export class VehicleModelsController {
     description: 'Active vehicle model name already exists for this brand',
   })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateVehicleModelDto: UpdateVehicleModelDto,
   ): Promise<VehicleModelResponseDto> {
     return this.vehicleModelsService.update(id, updateVehicleModelDto);
@@ -73,9 +85,12 @@ export class VehicleModelsController {
   @Delete(':id')
   @ApiOperation({ summary: 'Soft delete active vehicle model' })
   @ApiResponse({ status: 200, type: VehicleModelResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid vehicle model id' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Vehicle model not found' })
-  remove(@Param('id') id: string): Promise<VehicleModelResponseDto> {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<VehicleModelResponseDto> {
     return this.vehicleModelsService.remove(id);
   }
 }

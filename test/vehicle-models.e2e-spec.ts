@@ -209,6 +209,24 @@ describe('Vehicle Models (e2e)', () => {
       .expect(404);
   });
 
+  it('rejects invalid vehicle model id params', async () => {
+    await request(app.getHttpServer())
+      .get('/vehicle-models/not-a-uuid')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch('/vehicle-models/not-a-uuid')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: uniqueName('Invalid Id') })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .delete('/vehicle-models/not-a-uuid')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+  });
+
   it('validates request body fields', async () => {
     const brand = await createBrand(uniqueName('Mercedes-Benz'));
 

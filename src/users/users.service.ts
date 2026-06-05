@@ -22,6 +22,13 @@ export interface UsersRepository {
   save(user: User): Promise<User>;
 }
 
+type DatabaseErrorRecord = {
+  code?: unknown;
+  driverError?: unknown;
+  message?: unknown;
+  number?: unknown;
+};
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -42,7 +49,7 @@ export class UsersService {
       created_by: null,
     });
 
-    return UserResponseDto.fromEntity(await this.usersRepository.save(user));
+    return UserResponseDto.fromEntity(await this.saveUser(user));
   }
 
   async findAll(): Promise<UserResponseDto[]> {
@@ -108,7 +115,60 @@ export class UsersService {
       user.password_hash = await bcrypt.hash(updateUserDto.password, 10);
     }
 
-    return UserResponseDto.fromEntity(await this.usersRepository.save(user));
+    return UserResponseDto.fromEntity(await this.saveUser(user));
+  }
+
+  private async saveUser(user: User): Promise<User> {
+    try {
+      return await this.usersRepository.save(user);
+    } catch (error) {
+      if (this.isSqlServerUniqueViolation(error)) {
+        throw new ConflictException(this.uniqueViolationMessage(error));
+      }
+
+      throw error;
+    }
+  }
+
+  private isSqlServerUniqueViolation(error: unknown): boolean {
+    const errorRecord = this.asDatabaseErrorRecord(error);
+    const driverErrorRecord = this.asDatabaseErrorRecord(errorRecord?.driverError);
+    const numbers = [errorRecord?.number, driverErrorRecord?.number];
+
+    return numbers.some((number) => number === 2601 || number === 2627);
+  }
+
+  private uniqueViolationMessage(error: unknown): string {
+    const message = this.databaseErrorMessage(error).toLowerCase();
+
+    if (message.includes('nickname')) {
+      return 'Active nickname already exists';
+    }
+
+    if (message.includes('email')) {
+      return 'Active email already exists';
+    }
+
+    return 'Active email or nickname already exists';
+  }
+
+  private databaseErrorMessage(error: unknown): string {
+    const errorRecord = this.asDatabaseErrorRecord(error);
+    const driverErrorRecord = this.asDatabaseErrorRecord(errorRecord?.driverError);
+
+    return [errorRecord?.message, driverErrorRecord?.message]
+      .filter((message): message is string => typeof message === 'string')
+      .join(' ');
+  }
+
+  private asDatabaseErrorRecord(
+    value: unknown,
+  ): DatabaseErrorRecord | undefined {
+    if (typeof value !== 'object' || value === null) {
+      return undefined;
+    }
+
+    return value as DatabaseErrorRecord;
   }
 
   private async ensureUniqueActiveEmail(email: string): Promise<void> {

@@ -21,9 +21,7 @@ export class SeedService implements OnModuleInit {
       nickname: 'aivacol',
       name: 'Aivacol Admin',
       email: 'admin@aivacol.com.br',
-      password:
-        this.configService.get<string>('SEED_USER_PASSWORD') ??
-        'test-seed-password',
+      password: this.configService.getOrThrow<string>('SEED_USER_PASSWORD'),
     });
   }
 }

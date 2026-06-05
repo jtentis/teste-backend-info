@@ -20,10 +20,10 @@ import { JwtStrategy } from './jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const expiresIn = configService.get<string>('JWT_EXPIRES_IN') ?? '1h';
+        const expiresIn = configService.getOrThrow<string>('JWT_EXPIRES_IN');
 
         return {
-          secret: configService.get<string>('JWT_SECRET') ?? 'test-jwt-secret',
+          secret: configService.getOrThrow<string>('JWT_SECRET'),
           signOptions: {
             expiresIn: expiresIn as SignOptions['expiresIn'],
           },

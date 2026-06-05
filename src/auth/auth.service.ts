@@ -40,7 +40,7 @@ export class AuthService {
 
     return {
       access_token: await this.jwtService.signAsync(payload),
-      expires_in: this.configService.get<string>('JWT_EXPIRES_IN') ?? '1h',
+      expires_in: this.configService.getOrThrow<string>('JWT_EXPIRES_IN'),
       user: UserResponseDto.fromEntity(user),
     };
   }

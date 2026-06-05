@@ -4,6 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { DataSource } from 'typeorm';
 
+import { validateEnvironment } from '../src/config/env.validation';
 import { buildTypeOrmOptions } from '../src/database/database.module';
 
 describe('database configuration', () => {
@@ -71,6 +72,33 @@ describe('database configuration', () => {
     expect(options.migrations).toEqual([
       expect.stringContaining('migrations'),
     ]);
+  });
+
+  describe('environment validation', () => {
+    it('requires auth and seed settings at boot', () => {
+      expect(() =>
+        validateEnvironment({
+          PORT: '3000',
+        }),
+      ).toThrow(/JWT_SECRET/);
+    });
+
+    it('accepts configured auth and seed settings', () => {
+      expect(
+        validateEnvironment({
+          PORT: '3000',
+          JWT_SECRET: 'test-jwt-secret',
+          JWT_EXPIRES_IN: '1h',
+          SEED_USER_PASSWORD: 'seed-password',
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          JWT_SECRET: 'test-jwt-secret',
+          JWT_EXPIRES_IN: '1h',
+          SEED_USER_PASSWORD: 'seed-password',
+        }),
+      );
+    });
   });
 
   describe('TypeORM CLI data source', () => {

@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { SeedService } from './seeds/seed.service';
 import { UsersModule } from './users/users.module';
+import { VehicleModelsModule } from './vehicle-models/vehicle-models.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     UsersModule,
     BrandsModule,
+    VehicleModelsModule,
     AuthModule,
   ],
   providers: [SeedService],

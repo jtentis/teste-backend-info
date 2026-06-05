@@ -59,6 +59,11 @@ export class CreateInitialSchema1710000000000 implements MigrationInterface {
         CONSTRAINT FK_models_created_by FOREIGN KEY (created_by) REFERENCES users(id)
       )
     `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_models_active_brand_name
+      ON models(brand_id, name)
+      WHERE deleted_at IS NULL
+    `);
 
     await queryRunner.query(`
       CREATE TABLE vehicles (

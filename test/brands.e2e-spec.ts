@@ -8,6 +8,12 @@ describe('Brands (e2e)', () => {
   let accessToken: string;
   let currentUserId: string;
 
+  const uniqueBrandName = (label: string): string =>
+    `${label} ${expect.getState().currentTestName} ${Date.now()}`.slice(
+      0,
+      120,
+    );
+
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'test-jwt-secret';
@@ -42,16 +48,19 @@ describe('Brands (e2e)', () => {
   });
 
   it('creates, lists, reads, updates, and soft-deletes brands with JWT auth', async () => {
+    const brandName = uniqueBrandName('Volvo');
+    const updatedBrandName = uniqueBrandName('Volvo Trucks');
+
     const createResponse = await request(app.getHttpServer())
       .post('/brands')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: '  Volvo  ' })
+      .send({ name: `  ${brandName}  ` })
       .expect(201);
 
     expect(createResponse.body).toEqual(
       expect.objectContaining({
         id: expect.any(String),
-        name: 'Volvo',
+        name: brandName,
         created_by: currentUserId,
         deleted_at: null,
       }),
@@ -67,7 +76,7 @@ describe('Brands (e2e)', () => {
         expect(response.body).toEqual(
           expect.objectContaining({
             id: brandId,
-            name: 'Volvo',
+            name: brandName,
           }),
         );
       });
@@ -75,13 +84,13 @@ describe('Brands (e2e)', () => {
     await request(app.getHttpServer())
       .patch(`/brands/${brandId}`)
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: 'Volvo Trucks' })
+      .send({ name: updatedBrandName })
       .expect(200)
       .expect((response) => {
         expect(response.body).toEqual(
           expect.objectContaining({
             id: brandId,
-            name: 'Volvo Trucks',
+            name: updatedBrandName,
           }),
         );
       });
@@ -111,22 +120,25 @@ describe('Brands (e2e)', () => {
   });
 
   it('duplicate active brand name returns 409 and deleted brand name can be reused', async () => {
+    const duplicateBrandName = uniqueBrandName('Scania');
+    const reusableBrandName = uniqueBrandName('Mercedes-Benz');
+
     await request(app.getHttpServer())
       .post('/brands')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: 'Scania' })
+      .send({ name: duplicateBrandName })
       .expect(201);
 
     await request(app.getHttpServer())
       .post('/brands')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: 'Scania' })
+      .send({ name: duplicateBrandName })
       .expect(409);
 
     const deleteCandidate = await request(app.getHttpServer())
       .post('/brands')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: 'Mercedes-Benz' })
+      .send({ name: reusableBrandName })
       .expect(201);
 
     await request(app.getHttpServer())
@@ -137,8 +149,16 @@ describe('Brands (e2e)', () => {
     await request(app.getHttpServer())
       .post('/brands')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ name: 'Mercedes-Benz' })
+      .send({ name: reusableBrandName })
       .expect(201);
+  });
+
+  it('rejects brand names longer than 120 characters', async () => {
+    await request(app.getHttpServer())
+      .post('/brands')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: 'A'.repeat(121) })
+      .expect(400);
   });
 
   it('rejects missing brand token', async () => {

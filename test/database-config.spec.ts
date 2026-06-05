@@ -1,8 +1,23 @@
 import { ConfigService } from '@nestjs/config';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { DataSource } from 'typeorm';
 
 import { buildTypeOrmOptions } from '../src/database/database.module';
 
 describe('database configuration', () => {
+  const databaseEnvKeys = [
+    'DB_HOST',
+    'DB_PORT',
+    'DB_USERNAME',
+    'DB_PASSWORD',
+    'DB_DATABASE',
+  ] as const;
+
+  let originalCwd: string;
+  let originalEnv: NodeJS.ProcessEnv;
+
   function configService(
     values: Record<string, string>,
   ): Pick<ConfigService, 'getOrThrow'> {
@@ -56,5 +71,58 @@ describe('database configuration', () => {
     expect(options.migrations).toEqual([
       expect.stringContaining('migrations'),
     ]);
+  });
+
+  describe('TypeORM CLI data source', () => {
+    beforeEach(() => {
+      originalCwd = process.cwd();
+      originalEnv = { ...process.env };
+
+      for (const key of databaseEnvKeys) {
+        delete process.env[key];
+      }
+
+      jest.resetModules();
+    });
+
+    afterEach(() => {
+      process.chdir(originalCwd);
+      process.env = originalEnv;
+      jest.resetModules();
+    });
+
+    it('loads database settings from .env before building standalone options', async () => {
+      const envDir = mkdtempSync(join(tmpdir(), 'fleet-db-env-'));
+      process.chdir(envDir);
+      writeFileSync(
+        join(envDir, '.env'),
+        [
+          'DB_HOST=env-sqlserver',
+          'DB_PORT=11433',
+          'DB_USERNAME=env-user',
+          'DB_PASSWORD=env-password',
+          'DB_DATABASE=env-database',
+        ].join('\n'),
+      );
+
+      try {
+        const { default: dataSource } = (await import(
+          '../src/database/data-source'
+        )) as { default: DataSource };
+
+        expect(dataSource.options).toEqual(
+          expect.objectContaining({
+            host: 'env-sqlserver',
+            port: 11433,
+            username: 'env-user',
+            password: 'env-password',
+            database: 'env-database',
+          }),
+        );
+      } finally {
+        process.chdir(originalCwd);
+        rmSync(envDir, { recursive: true, force: true });
+      }
+    });
   });
 });

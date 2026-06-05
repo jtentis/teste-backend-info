@@ -20,7 +20,11 @@ import {
 
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
-import { CreateVehicleDto } from './dto/create-vehicle.dto';
+import {
+  CreateVehicleDto,
+  MAX_VEHICLE_YEAR,
+  MIN_VEHICLE_YEAR,
+} from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
 import { VehicleResponseDto } from './dto/vehicle-response.dto';
 import { VehiclesService } from './vehicles.service';
@@ -117,7 +121,11 @@ export class VehiclesController {
 
     const parsedYear = Number(year);
 
-    if (!Number.isInteger(parsedYear)) {
+    if (
+      !Number.isInteger(parsedYear) ||
+      parsedYear < MIN_VEHICLE_YEAR ||
+      parsedYear > MAX_VEHICLE_YEAR
+    ) {
       throw new BadRequestException('Invalid year query param');
     }
 

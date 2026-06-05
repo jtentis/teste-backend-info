@@ -79,7 +79,9 @@ export class VehiclesService {
       order: { license_plate: 'ASC' },
     } as never);
 
-    return vehicles.map(VehicleResponseDto.fromEntity);
+    return vehicles
+      .filter((vehicle) => this.hasActiveVehicleRelations(vehicle))
+      .map(VehicleResponseDto.fromEntity);
   }
 
   async findOne(id: string): Promise<VehicleResponseDto> {
@@ -128,6 +130,10 @@ export class VehiclesService {
     } as never);
 
     if (!vehicle) {
+      throw new NotFoundException('Vehicle not found');
+    }
+
+    if (!this.hasActiveVehicleRelations(vehicle)) {
       throw new NotFoundException('Vehicle not found');
     }
 
@@ -237,6 +243,17 @@ export class VehiclesService {
 
   private vehicleIdentifiers(): VehicleIdentifier[] {
     return ['license_plate', 'chassis', 'renavam'];
+  }
+
+  private hasActiveVehicleRelations(vehicle: Vehicle): boolean {
+    return (
+      vehicle.model !== undefined &&
+      vehicle.model !== null &&
+      vehicle.model.deleted_at === null &&
+      vehicle.model.brand !== undefined &&
+      vehicle.model.brand !== null &&
+      vehicle.model.brand.deleted_at === null
+    );
   }
 
   private isSqlServerUniqueViolation(error: unknown): boolean {

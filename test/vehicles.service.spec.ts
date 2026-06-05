@@ -26,6 +26,7 @@ describe('VehiclesService', () => {
   function services(): {
     brandsRepository: InMemoryBrandsRepository;
     vehicleModelsRepository: InMemoryVehicleModelsRepository;
+    vehiclesRepository: InMemoryVehiclesRepository;
     vehiclesService: VehiclesService;
     vehicleModelsService: VehicleModelsService;
   } {
@@ -36,14 +37,16 @@ describe('VehiclesService', () => {
       vehicleModelsRepository,
       brandsService,
     );
+    const vehiclesRepository = new InMemoryVehiclesRepository();
     const vehiclesService = new VehiclesService(
-      new InMemoryVehiclesRepository(),
+      vehiclesRepository,
       vehicleModelsService,
     );
 
     return {
       brandsRepository,
       vehicleModelsRepository,
+      vehiclesRepository,
       vehiclesService,
       vehicleModelsService,
     };
@@ -202,4 +205,50 @@ describe('VehiclesService', () => {
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it.each(['model', 'brand'])(
+    'missing %s relation is not returned and single read returns 404',
+    async (relationName) => {
+      const setup = services();
+      const now = new Date();
+      const vehicle = setup.vehiclesRepository.create({
+        id: '11111111-1111-4111-8111-111111111111',
+        license_plate: 'ABC1D23',
+        chassis: '9BWZZZ377VT004251',
+        renavam: '12345678901',
+        year: 2025,
+        model_id: '22222222-2222-4222-8222-222222222222',
+        model: {
+          id: '22222222-2222-4222-8222-222222222222',
+          name: 'FH',
+          brand_id: '33333333-3333-4333-8333-333333333333',
+          brand: {
+            id: '33333333-3333-4333-8333-333333333333',
+            name: 'Volvo',
+            created_at: now,
+            updated_at: now,
+            deleted_at: null,
+            created_by: null,
+          },
+          created_at: now,
+          updated_at: now,
+          deleted_at: null,
+          created_by: null,
+        },
+      });
+
+      if (relationName === 'model') {
+        vehicle.model = undefined as never;
+      } else {
+        vehicle.model.brand = undefined as never;
+      }
+
+      await setup.vehiclesRepository.save(vehicle);
+
+      await expect(setup.vehiclesService.findAll()).resolves.toEqual([]);
+      await expect(setup.vehiclesService.findOne(vehicle.id)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    },
+  );
 });

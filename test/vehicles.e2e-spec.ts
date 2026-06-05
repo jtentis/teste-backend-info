@@ -210,6 +210,18 @@ describe('Vehicles (e2e)', () => {
         model_id: model.id,
       })
       .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/vehicles')
+      .query({ year: 1899 })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/vehicles')
+      .query({ year: futureYear })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
   });
 
   it('requires an active model_id', async () => {

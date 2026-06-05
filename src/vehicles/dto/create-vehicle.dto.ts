@@ -12,7 +12,8 @@ import {
 
 import { normalizeLicensePlate } from '../utils/normalize-license-plate';
 
-const MAX_VEHICLE_YEAR = new Date().getFullYear() + 1;
+export const MIN_VEHICLE_YEAR = 1900;
+export const MAX_VEHICLE_YEAR = new Date().getFullYear() + 1;
 
 export class CreateVehicleDto {
   @ApiProperty({ example: 'ABC1D23', maxLength: 20 })
@@ -42,10 +43,14 @@ export class CreateVehicleDto {
   @MaxLength(20)
   renavam!: string;
 
-  @ApiProperty({ example: 2025, minimum: 1900, maximum: MAX_VEHICLE_YEAR })
+  @ApiProperty({
+    example: 2025,
+    minimum: MIN_VEHICLE_YEAR,
+    maximum: MAX_VEHICLE_YEAR,
+  })
   @Type(() => Number)
   @IsInt()
-  @Min(1900)
+  @Min(MIN_VEHICLE_YEAR)
   @Max(MAX_VEHICLE_YEAR)
   year!: number;
 

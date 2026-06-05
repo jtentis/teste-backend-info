@@ -9,6 +9,7 @@ import { HealthModule } from './health/health.module';
 import { SeedService } from './seeds/seed.service';
 import { UsersModule } from './users/users.module';
 import { VehicleModelsModule } from './vehicle-models/vehicle-models.module';
+import { VehiclesModule } from './vehicles/vehicles.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { VehicleModelsModule } from './vehicle-models/vehicle-models.module';
     UsersModule,
     BrandsModule,
     VehicleModelsModule,
+    VehiclesModule,
     AuthModule,
   ],
   providers: [SeedService],

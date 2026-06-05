@@ -81,6 +81,21 @@ export class CreateInitialSchema1710000000000 implements MigrationInterface {
         CONSTRAINT FK_vehicles_created_by FOREIGN KEY (created_by) REFERENCES users(id)
       )
     `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_vehicles_active_license_plate
+      ON vehicles(license_plate)
+      WHERE deleted_at IS NULL
+    `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_vehicles_active_chassis
+      ON vehicles(chassis)
+      WHERE deleted_at IS NULL
+    `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_vehicles_active_renavam
+      ON vehicles(renavam)
+      WHERE deleted_at IS NULL
+    `);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {

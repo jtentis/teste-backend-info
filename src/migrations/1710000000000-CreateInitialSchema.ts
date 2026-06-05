@@ -18,6 +18,16 @@ export class CreateInitialSchema1710000000000 implements MigrationInterface {
         CONSTRAINT FK_users_created_by FOREIGN KEY (created_by) REFERENCES users(id)
       )
     `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_users_active_email
+      ON users(email)
+      WHERE deleted_at IS NULL
+    `);
+    await queryRunner.query(`
+      CREATE UNIQUE INDEX IX_users_active_nickname
+      ON users(nickname)
+      WHERE deleted_at IS NULL
+    `);
 
     await queryRunner.query(`
       CREATE TABLE brands (

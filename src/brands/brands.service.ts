@@ -8,6 +8,8 @@ import {
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
 
+import { AuditService } from '../audit/audit.service';
+import { AuditStatus } from '../audit/audit-event.type';
 import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { Brand } from './brand.entity';
@@ -37,6 +39,8 @@ export class BrandsService {
     private readonly brandsRepository: BrandsRepository,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
+    @Optional()
+    private readonly auditService?: AuditService,
   ) {}
 
   async create(
@@ -51,7 +55,12 @@ export class BrandsService {
       deleted_at: null,
     });
 
-    return BrandResponseDto.fromEntity(await this.saveBrand(brand));
+    const savedBrand = await this.saveBrand(brand);
+    await this.recordAudit('brand.create', savedBrand.id, currentUser, {
+      name: savedBrand.name,
+    });
+
+    return BrandResponseDto.fromEntity(savedBrand);
   }
 
   async findAll(): Promise<BrandResponseDto[]> {
@@ -80,14 +89,22 @@ export class BrandsService {
       brand.name = updateBrandDto.name;
     }
 
-    return BrandResponseDto.fromEntity(await this.saveBrand(brand));
+    const savedBrand = await this.saveBrand(brand);
+    await this.recordAudit('brand.update', savedBrand.id, undefined, {
+      name: savedBrand.name,
+    });
+
+    return BrandResponseDto.fromEntity(savedBrand);
   }
 
   async remove(id: string): Promise<BrandResponseDto> {
     const brand = await this.findActiveBrand(id);
     brand.deleted_at = new Date();
 
-    return BrandResponseDto.fromEntity(await this.saveBrand(brand));
+    const savedBrand = await this.saveBrand(brand);
+    await this.recordAudit('brand.delete', savedBrand.id);
+
+    return BrandResponseDto.fromEntity(savedBrand);
   }
 
   private async findActiveBrand(id: string): Promise<Brand> {
@@ -130,6 +147,26 @@ export class BrandsService {
   private async invalidateVehicleCache(): Promise<void> {
     try {
       await this.vehicleCacheService?.invalidateVehicles();
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async recordAudit(
+    action: string,
+    resourceId: string,
+    actor?: AuthenticatedUser,
+    metadata?: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.auditService?.record({
+        action,
+        actor,
+        resource: 'brand',
+        resource_id: resourceId,
+        status: AuditStatus.SUCCESS,
+        metadata,
+      });
     } catch {
       return undefined;
     }

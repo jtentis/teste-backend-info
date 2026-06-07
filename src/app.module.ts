@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { BrandsModule } from './brands/brands.module';
 import { CacheModule } from './cache/cache.module';
@@ -19,6 +20,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
       validate: validateEnvironment,
     }),
     DatabaseModule,
+    AuditModule,
     CacheModule,
     HealthModule,
     UsersModule,

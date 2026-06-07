@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
+import { AuditModule } from '../audit/audit.module';
 import { BrandsModule } from '../brands/brands.module';
 import { VehicleModel } from './vehicle-model.entity';
 import { VehicleModelsController } from './vehicle-models.controller';
@@ -30,6 +31,7 @@ const vehicleModelsRepositoryProvider = isTest
 
 @Module({
   imports: [
+    AuditModule,
     BrandsModule,
     ...(isTest ? [] : [TypeOrmModule.forFeature([VehicleModel])]),
   ],

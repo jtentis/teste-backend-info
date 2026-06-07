@@ -58,6 +58,11 @@ class EnvironmentVariables {
   @IsInt()
   @Min(1)
   REDIS_VEHICLE_CACHE_TTL_SECONDS!: number;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  MONGODB_URI!: string;
 }
 
 export function validateEnvironment(

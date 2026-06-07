@@ -94,6 +94,7 @@ describe('database configuration', () => {
           REDIS_PORT: '6379',
           REDIS_PASSWORD: 'redis-password',
           REDIS_VEHICLE_CACHE_TTL_SECONDS: '60',
+          MONGODB_URI: 'mongodb://localhost:27017/fleet_management',
         }),
       ).toEqual(
         expect.objectContaining({
@@ -104,11 +105,12 @@ describe('database configuration', () => {
           REDIS_PORT: '6379',
           REDIS_PASSWORD: 'redis-password',
           REDIS_VEHICLE_CACHE_TTL_SECONDS: '60',
+          MONGODB_URI: 'mongodb://localhost:27017/fleet_management',
         }),
       );
     });
 
-    it('requires Redis settings outside test environments', () => {
+    it('requires Redis and MongoDB settings outside test environments', () => {
       expect(() =>
         validateEnvironment({
           NODE_ENV: 'production',

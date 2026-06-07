@@ -8,6 +8,8 @@ import {
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
 
+import { AuditService } from '../audit/audit.service';
+import { AuditStatus } from '../audit/audit-event.type';
 import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { VehicleModelResponseDto } from '../vehicle-models/dto/vehicle-model-response.dto';
@@ -51,6 +53,8 @@ export class VehiclesService {
     private readonly vehicleModelsService: VehicleModelsService,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
+    @Optional()
+    private readonly auditService?: AuditService,
   ) {}
 
   async create(
@@ -70,7 +74,13 @@ export class VehiclesService {
       deleted_at: null,
     });
 
-    return VehicleResponseDto.fromEntity(await this.saveVehicle(vehicle));
+    const savedVehicle = await this.saveVehicle(vehicle);
+    await this.recordAudit('vehicle.create', savedVehicle.id, currentUser, {
+      license_plate: savedVehicle.license_plate,
+      model_id: savedVehicle.model_id,
+    });
+
+    return VehicleResponseDto.fromEntity(savedVehicle);
   }
 
   async findAll(
@@ -137,14 +147,23 @@ export class VehiclesService {
     vehicle.model_id = model.id;
     vehicle.model = model;
 
-    return VehicleResponseDto.fromEntity(await this.saveVehicle(vehicle));
+    const savedVehicle = await this.saveVehicle(vehicle);
+    await this.recordAudit('vehicle.update', savedVehicle.id, undefined, {
+      license_plate: savedVehicle.license_plate,
+      model_id: savedVehicle.model_id,
+    });
+
+    return VehicleResponseDto.fromEntity(savedVehicle);
   }
 
   async remove(id: string): Promise<VehicleResponseDto> {
     const vehicle = await this.findActiveVehicle(id);
     vehicle.deleted_at = new Date();
 
-    return VehicleResponseDto.fromEntity(await this.saveVehicle(vehicle));
+    const savedVehicle = await this.saveVehicle(vehicle);
+    await this.recordAudit('vehicle.delete', savedVehicle.id);
+
+    return VehicleResponseDto.fromEntity(savedVehicle);
   }
 
   private async findActiveVehicle(id: string): Promise<Vehicle> {
@@ -209,6 +228,26 @@ export class VehiclesService {
       }
 
       throw error;
+    }
+  }
+
+  private async recordAudit(
+    action: string,
+    resourceId: string,
+    actor?: AuthenticatedUser,
+    metadata?: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.auditService?.record({
+        action,
+        actor,
+        resource: 'vehicle',
+        resource_id: resourceId,
+        status: AuditStatus.SUCCESS,
+        metadata,
+      });
+    } catch {
+      return undefined;
     }
   }
 

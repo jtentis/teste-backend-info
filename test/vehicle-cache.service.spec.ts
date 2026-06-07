@@ -3,9 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import {
   CACHE_CLIENT,
   CacheClient,
+  RedisCacheClient,
   VehicleCacheService,
 } from '../src/cache/vehicle-cache.service';
 import { CacheKeyBuilder } from '../src/cache/cache-key.builder';
+import Redis from 'ioredis';
+
+jest.mock('ioredis', () => jest.fn());
 
 describe('VehicleCacheService', () => {
   function service(ttlSeconds = '47'): {
@@ -123,6 +127,30 @@ describe('VehicleCacheService', () => {
     expect(cacheClient.del).toHaveBeenCalledWith(
       'vehicles:list:{}',
       'vehicles:id:vehicle-id',
+    );
+  });
+
+  it('configures Redis without background reconnect retries', () => {
+    const redisConstructor = Redis as unknown as jest.Mock;
+    redisConstructor.mockClear();
+    const configService = {
+      getOrThrow: jest.fn((key: string) => {
+        const values: Record<string, string> = {
+          REDIS_HOST: 'localhost',
+          REDIS_PORT: '6379',
+          REDIS_PASSWORD: 'secret',
+        };
+
+        return values[key];
+      }),
+    } as unknown as ConfigService;
+
+    new RedisCacheClient(configService);
+
+    expect(redisConstructor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        retryStrategy: null,
+      }),
     );
   });
 

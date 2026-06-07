@@ -3,10 +3,12 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
 
+import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { Brand } from './brand.entity';
 import { BrandResponseDto } from './dto/brand-response.dto';
@@ -33,6 +35,8 @@ export class BrandsService {
   constructor(
     @Inject(BRANDS_REPOSITORY)
     private readonly brandsRepository: BrandsRepository,
+    @Optional()
+    private readonly vehicleCacheService?: VehicleCacheService,
   ) {}
 
   async create(
@@ -110,13 +114,24 @@ export class BrandsService {
 
   private async saveBrand(brand: Brand): Promise<Brand> {
     try {
-      return await this.brandsRepository.save(brand);
+      const savedBrand = await this.brandsRepository.save(brand);
+      await this.invalidateVehicleCache();
+
+      return savedBrand;
     } catch (error) {
       if (this.isSqlServerUniqueViolation(error)) {
         throw new ConflictException('Active brand name already exists');
       }
 
       throw error;
+    }
+  }
+
+  private async invalidateVehicleCache(): Promise<void> {
+    try {
+      await this.vehicleCacheService?.invalidateVehicles();
+    } catch {
+      return undefined;
     }
   }
 

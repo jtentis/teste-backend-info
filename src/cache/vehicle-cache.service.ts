@@ -142,6 +142,7 @@ export class RedisCacheClient implements CacheClient, OnModuleDestroy {
       enableOfflineQueue: false,
       lazyConnect: true,
       maxRetriesPerRequest: 1,
+      retryStrategy: null,
     });
   }
 

@@ -155,4 +155,42 @@ describe('Vehicles cache (e2e)', () => {
 
     expect(cache.invalidateVehicles).toHaveBeenCalledTimes(3);
   });
+
+  it('brand create, update, and remove invalidate vehicle cache', async () => {
+    const brandsRepository = new InMemoryBrandsRepository();
+    const cache = cacheService();
+    const brandsService = new BrandsService(
+      brandsRepository,
+      cache as unknown as VehicleCacheService,
+    );
+
+    const brand = await brandsService.create({ name: 'Volvo' }, currentUser);
+    await brandsService.update(brand.id, { name: 'Volvo Trucks' });
+    await brandsService.remove(brand.id);
+
+    expect(cache.invalidateVehicles).toHaveBeenCalledTimes(3);
+  });
+
+  it('vehicle model create, update, and remove invalidate vehicle cache', async () => {
+    const brandsRepository = new InMemoryBrandsRepository();
+    const vehicleModelsRepository = new InMemoryVehicleModelsRepository();
+    const cache = cacheService();
+    const vehicleModelsService = new VehicleModelsService(
+      vehicleModelsRepository,
+      new BrandsService(brandsRepository),
+      cache as unknown as VehicleCacheService,
+    );
+    const brand = await brandsRepository.save(
+      brandsRepository.create({ name: 'Volvo' }),
+    );
+
+    const model = await vehicleModelsService.create(
+      { name: 'FH', brand_id: brand.id },
+      currentUser,
+    );
+    await vehicleModelsService.update(model.id, { name: 'FM' });
+    await vehicleModelsService.remove(model.id);
+
+    expect(cache.invalidateVehicles).toHaveBeenCalledTimes(3);
+  });
 });

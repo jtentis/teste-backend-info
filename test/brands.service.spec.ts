@@ -5,6 +5,7 @@ import {
   BrandsService,
   InMemoryBrandsRepository,
 } from '../src/brands/brands.service';
+import { VehicleCacheService } from '../src/cache/vehicle-cache.service';
 import { CreateBrandDto } from '../src/brands/dto/create-brand.dto';
 import { AuthenticatedUser } from '../src/common/interfaces/authenticated-user.interface';
 
@@ -52,6 +53,14 @@ describe('BrandsService', () => {
       findOne: jest.fn(async () => null),
       save: jest.fn(async (entity: Brand) => entity),
       ...overrides,
+    };
+  }
+
+  function cacheService(): jest.Mocked<
+    Pick<VehicleCacheService, 'invalidateVehicles'>
+  > {
+    return {
+      invalidateVehicles: jest.fn(),
     };
   }
 
@@ -136,6 +145,35 @@ describe('BrandsService', () => {
         constructor: ConflictException,
         message: 'Active brand name already exists',
       },
+    );
+  });
+
+  it('invalidates vehicle cache after create, update, and remove', async () => {
+    const repository = new InMemoryBrandsRepository();
+    const cache = cacheService();
+    const service = new BrandsService(
+      repository,
+      cache as unknown as VehicleCacheService,
+    );
+
+    const createdBrand = await service.create({ name: 'Volvo' }, currentUser);
+    await service.update(createdBrand.id, { name: 'Volvo Trucks' });
+    await service.remove(createdBrand.id);
+
+    expect(cache.invalidateVehicles).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not fail brand mutations when vehicle cache invalidation fails', async () => {
+    const repository = new InMemoryBrandsRepository();
+    const cache = cacheService();
+    cache.invalidateVehicles.mockRejectedValue(new Error('redis down'));
+    const service = new BrandsService(
+      repository,
+      cache as unknown as VehicleCacheService,
+    );
+
+    await expect(service.create({ name: 'Volvo' }, currentUser)).resolves.toEqual(
+      expect.objectContaining({ name: 'Volvo' }),
     );
   });
 });

@@ -6,6 +6,7 @@ import {
   BrandsService,
   InMemoryBrandsRepository,
 } from '../src/brands/brands.service';
+import { VehicleCacheService } from '../src/cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../src/common/interfaces/authenticated-user.interface';
 import { CreateVehicleModelDto } from '../src/vehicle-models/dto/create-vehicle-model.dto';
 import { VehicleModel } from '../src/vehicle-models/vehicle-model.entity';
@@ -91,6 +92,14 @@ describe('VehicleModelsService', () => {
     repository = new InMemoryBrandsRepository(),
   ): BrandsService {
     return new BrandsService(repository);
+  }
+
+  function cacheService(): jest.Mocked<
+    Pick<VehicleCacheService, 'invalidateVehicles'>
+  > {
+    return {
+      invalidateVehicles: jest.fn(),
+    };
   }
 
   it('uses models as the database table name', () => {
@@ -257,5 +266,47 @@ describe('VehicleModelsService', () => {
       constructor: ConflictException,
       message: 'Active vehicle model name already exists for this brand',
     });
+  });
+
+  it('invalidates vehicle cache after create, update, and remove', async () => {
+    const brandsRepository = new InMemoryBrandsRepository();
+    const vehicleModelsRepository = new InMemoryVehicleModelsRepository();
+    const cache = cacheService();
+    const service = new VehicleModelsService(
+      vehicleModelsRepository,
+      brandsService(brandsRepository),
+      cache as unknown as VehicleCacheService,
+    );
+    const activeBrand = await brandsRepository.save(
+      brandsRepository.create({ name: 'Volvo' }),
+    );
+
+    const createdModel = await service.create(
+      { name: 'FH', brand_id: activeBrand.id },
+      currentUser,
+    );
+    await service.update(createdModel.id, { name: 'FM' });
+    await service.remove(createdModel.id);
+
+    expect(cache.invalidateVehicles).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not fail vehicle model mutations when vehicle cache invalidation fails', async () => {
+    const brandsRepository = new InMemoryBrandsRepository();
+    const vehicleModelsRepository = new InMemoryVehicleModelsRepository();
+    const cache = cacheService();
+    cache.invalidateVehicles.mockRejectedValue(new Error('redis down'));
+    const service = new VehicleModelsService(
+      vehicleModelsRepository,
+      brandsService(brandsRepository),
+      cache as unknown as VehicleCacheService,
+    );
+    const activeBrand = await brandsRepository.save(
+      brandsRepository.create({ name: 'Volvo' }),
+    );
+
+    await expect(
+      service.create({ name: 'FH', brand_id: activeBrand.id }, currentUser),
+    ).resolves.toEqual(expect.objectContaining({ name: 'FH' }));
   });
 });

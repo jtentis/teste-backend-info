@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
@@ -10,6 +11,7 @@ import { FindOneOptions, IsNull } from 'typeorm';
 import { Brand } from '../brands/brand.entity';
 import { BrandResponseDto } from '../brands/dto/brand-response.dto';
 import { BrandsService } from '../brands/brands.service';
+import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { CreateVehicleModelDto } from './dto/create-vehicle-model.dto';
 import { UpdateVehicleModelDto } from './dto/update-vehicle-model.dto';
@@ -37,6 +39,8 @@ export class VehicleModelsService {
     @Inject(VEHICLE_MODELS_REPOSITORY)
     private readonly vehicleModelsRepository: VehicleModelsRepository,
     private readonly brandsService: BrandsService,
+    @Optional()
+    private readonly vehicleCacheService?: VehicleCacheService,
   ) {}
 
   async create(
@@ -155,7 +159,11 @@ export class VehicleModelsService {
     vehicleModel: VehicleModel,
   ): Promise<VehicleModel> {
     try {
-      return await this.vehicleModelsRepository.save(vehicleModel);
+      const savedVehicleModel =
+        await this.vehicleModelsRepository.save(vehicleModel);
+      await this.invalidateVehicleCache();
+
+      return savedVehicleModel;
     } catch (error) {
       if (this.isSqlServerUniqueViolation(error)) {
         throw new ConflictException(
@@ -164,6 +172,14 @@ export class VehicleModelsService {
       }
 
       throw error;
+    }
+  }
+
+  private async invalidateVehicleCache(): Promise<void> {
+    try {
+      await this.vehicleCacheService?.invalidateVehicles();
+    } catch {
+      return undefined;
     }
   }
 

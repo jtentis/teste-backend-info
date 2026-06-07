@@ -7,6 +7,9 @@ export function buildTypeOrmOptions(
   configService: ConfigService,
   nodeEnv = process.env.NODE_ENV,
 ): DataSourceOptions {
+  const migrationsRun =
+    configService.get?.<string | undefined>('DB_MIGRATIONS_RUN') === 'true';
+
   return {
     type: 'mssql',
     host: configService.getOrThrow<string>('DB_HOST'),
@@ -17,7 +20,7 @@ export function buildTypeOrmOptions(
     entities: [__dirname + '/../**/*.entity{.ts,.js}'],
     migrations: nodeEnv === 'test' ? [] : [__dirname + '/../migrations/*{.ts,.js}'],
     synchronize: false,
-    migrationsRun: false,
+    migrationsRun,
     options: {
       encrypt: false,
       trustServerCertificate: true,

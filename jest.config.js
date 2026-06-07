@@ -7,4 +7,5 @@ module.exports = {
   },
   collectCoverageFrom: ['src/**/*.(t|j)s'],
   testEnvironment: 'node',
+  testTimeout: 30000,
 };

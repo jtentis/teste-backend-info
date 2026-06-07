@@ -63,6 +63,10 @@ class EnvironmentVariables {
   @IsNotEmpty()
   DB_DATABASE!: string;
 
+  @IsOptional()
+  @IsString()
+  DB_MIGRATIONS_RUN?: string;
+
   @ValidateIf((environment) => environment.NODE_ENV !== 'test')
   @IsString()
   @IsNotEmpty()

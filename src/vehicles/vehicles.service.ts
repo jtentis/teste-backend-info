@@ -10,6 +10,7 @@ import { FindOneOptions, IsNull } from 'typeorm';
 
 import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
+import { RabbitmqService } from '../messaging/rabbitmq.service';
 import { VehicleModelResponseDto } from '../vehicle-models/dto/vehicle-model-response.dto';
 import { VehicleModel } from '../vehicle-models/vehicle-model.entity';
 import { VehicleModelsService } from '../vehicle-models/vehicle-models.service';
@@ -51,6 +52,8 @@ export class VehiclesService {
     private readonly vehicleModelsService: VehicleModelsService,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
+    @Optional()
+    private readonly rabbitmqService?: RabbitmqService,
   ) {}
 
   async create(
@@ -70,7 +73,7 @@ export class VehiclesService {
       deleted_at: null,
     });
 
-    const savedVehicle = await this.saveVehicle(vehicle);
+    const savedVehicle = await this.saveVehicle(vehicle, 'created');
 
     return VehicleResponseDto.fromEntity(savedVehicle);
   }
@@ -139,7 +142,7 @@ export class VehiclesService {
     vehicle.model_id = model.id;
     vehicle.model = model;
 
-    const savedVehicle = await this.saveVehicle(vehicle);
+    const savedVehicle = await this.saveVehicle(vehicle, 'updated');
 
     return VehicleResponseDto.fromEntity(savedVehicle);
   }
@@ -148,7 +151,7 @@ export class VehiclesService {
     const vehicle = await this.findActiveVehicle(id);
     vehicle.deleted_at = new Date();
 
-    const savedVehicle = await this.saveVehicle(vehicle);
+    const savedVehicle = await this.saveVehicle(vehicle, 'deleted');
 
     return VehicleResponseDto.fromEntity(savedVehicle);
   }
@@ -203,10 +206,14 @@ export class VehiclesService {
     }
   }
 
-  private async saveVehicle(vehicle: Vehicle): Promise<Vehicle> {
+  private async saveVehicle(
+    vehicle: Vehicle,
+    action: 'created' | 'updated' | 'deleted',
+  ): Promise<Vehicle> {
     try {
       const savedVehicle = await this.vehiclesRepository.save(vehicle);
       await this.vehicleCacheService?.invalidateVehicles();
+      await this.publishDomainEvent(savedVehicle, action);
 
       return savedVehicle;
     } catch (error) {
@@ -240,6 +247,28 @@ export class VehiclesService {
     }
 
     return where;
+  }
+
+  private async publishDomainEvent(
+    vehicle: Vehicle,
+    action: 'created' | 'updated' | 'deleted',
+  ): Promise<void> {
+    try {
+      await this.rabbitmqService?.publish('vehicle', action, {
+        id: vehicle.id,
+        license_plate: vehicle.license_plate,
+        chassis: vehicle.chassis,
+        renavam: vehicle.renavam,
+        year: vehicle.year,
+        model_id: vehicle.model_id,
+        created_by: vehicle.created_by,
+        created_at: vehicle.created_at.toISOString(),
+        updated_at: vehicle.updated_at.toISOString(),
+        deleted_at: vehicle.deleted_at?.toISOString() ?? null,
+      });
+    } catch {
+      return undefined;
+    }
   }
 
   private normalizeIdentifiers(

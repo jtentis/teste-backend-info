@@ -13,6 +13,7 @@ import { BrandResponseDto } from '../brands/dto/brand-response.dto';
 import { BrandsService } from '../brands/brands.service';
 import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
+import { RabbitmqService } from '../messaging/rabbitmq.service';
 import { CreateVehicleModelDto } from './dto/create-vehicle-model.dto';
 import { UpdateVehicleModelDto } from './dto/update-vehicle-model.dto';
 import { VehicleModelResponseDto } from './dto/vehicle-model-response.dto';
@@ -41,6 +42,8 @@ export class VehicleModelsService {
     private readonly brandsService: BrandsService,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
+    @Optional()
+    private readonly rabbitmqService?: RabbitmqService,
   ) {}
 
   async create(
@@ -61,7 +64,7 @@ export class VehicleModelsService {
       deleted_at: null,
     });
 
-    const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
+    const savedVehicleModel = await this.saveVehicleModel(vehicleModel, 'created');
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -99,7 +102,7 @@ export class VehicleModelsService {
       vehicleModel.brand = brand;
     }
 
-    const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
+    const savedVehicleModel = await this.saveVehicleModel(vehicleModel, 'updated');
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -108,7 +111,7 @@ export class VehicleModelsService {
     const vehicleModel = await this.findActiveVehicleModel(id);
     vehicleModel.deleted_at = new Date();
 
-    const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
+    const savedVehicleModel = await this.saveVehicleModel(vehicleModel, 'deleted');
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -157,11 +160,13 @@ export class VehicleModelsService {
 
   private async saveVehicleModel(
     vehicleModel: VehicleModel,
+    action: 'created' | 'updated' | 'deleted',
   ): Promise<VehicleModel> {
     try {
       const savedVehicleModel =
         await this.vehicleModelsRepository.save(vehicleModel);
       await this.invalidateVehicleCache();
+      await this.publishDomainEvent(savedVehicleModel, action);
 
       return savedVehicleModel;
     } catch (error) {
@@ -178,6 +183,25 @@ export class VehicleModelsService {
   private async invalidateVehicleCache(): Promise<void> {
     try {
       await this.vehicleCacheService?.invalidateVehicles();
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async publishDomainEvent(
+    vehicleModel: VehicleModel,
+    action: 'created' | 'updated' | 'deleted',
+  ): Promise<void> {
+    try {
+      await this.rabbitmqService?.publish('vehicle_model', action, {
+        id: vehicleModel.id,
+        name: vehicleModel.name,
+        brand_id: vehicleModel.brand_id,
+        created_by: vehicleModel.created_by,
+        created_at: vehicleModel.created_at.toISOString(),
+        updated_at: vehicleModel.updated_at.toISOString(),
+        deleted_at: vehicleModel.deleted_at?.toISOString() ?? null,
+      });
     } catch {
       return undefined;
     }

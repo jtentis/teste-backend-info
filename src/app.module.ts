@@ -8,6 +8,7 @@ import { CacheModule } from './cache/cache.module';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { SeedService } from './seeds/seed.service';
 import { UsersModule } from './users/users.module';
 import { VehicleModelsModule } from './vehicle-models/vehicle-models.module';
@@ -22,6 +23,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     DatabaseModule,
     AuditModule,
     CacheModule,
+    MessagingModule,
     HealthModule,
     UsersModule,
     BrandsModule,

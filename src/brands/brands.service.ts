@@ -10,6 +10,7 @@ import { FindOneOptions, IsNull } from 'typeorm';
 
 import { VehicleCacheService } from '../cache/vehicle-cache.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
+import { RabbitmqService } from '../messaging/rabbitmq.service';
 import { Brand } from './brand.entity';
 import { BrandResponseDto } from './dto/brand-response.dto';
 import { CreateBrandDto } from './dto/create-brand.dto';
@@ -37,6 +38,8 @@ export class BrandsService {
     private readonly brandsRepository: BrandsRepository,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
+    @Optional()
+    private readonly rabbitmqService?: RabbitmqService,
   ) {}
 
   async create(
@@ -51,7 +54,7 @@ export class BrandsService {
       deleted_at: null,
     });
 
-    const savedBrand = await this.saveBrand(brand);
+    const savedBrand = await this.saveBrand(brand, 'created');
 
     return BrandResponseDto.fromEntity(savedBrand);
   }
@@ -82,7 +85,7 @@ export class BrandsService {
       brand.name = updateBrandDto.name;
     }
 
-    const savedBrand = await this.saveBrand(brand);
+    const savedBrand = await this.saveBrand(brand, 'updated');
 
     return BrandResponseDto.fromEntity(savedBrand);
   }
@@ -91,7 +94,7 @@ export class BrandsService {
     const brand = await this.findActiveBrand(id);
     brand.deleted_at = new Date();
 
-    const savedBrand = await this.saveBrand(brand);
+    const savedBrand = await this.saveBrand(brand, 'deleted');
 
     return BrandResponseDto.fromEntity(savedBrand);
   }
@@ -118,10 +121,14 @@ export class BrandsService {
     }
   }
 
-  private async saveBrand(brand: Brand): Promise<Brand> {
+  private async saveBrand(
+    brand: Brand,
+    action: 'created' | 'updated' | 'deleted',
+  ): Promise<Brand> {
     try {
       const savedBrand = await this.brandsRepository.save(brand);
       await this.invalidateVehicleCache();
+      await this.publishDomainEvent(savedBrand, action);
 
       return savedBrand;
     } catch (error) {
@@ -136,6 +143,24 @@ export class BrandsService {
   private async invalidateVehicleCache(): Promise<void> {
     try {
       await this.vehicleCacheService?.invalidateVehicles();
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async publishDomainEvent(
+    brand: Brand,
+    action: 'created' | 'updated' | 'deleted',
+  ): Promise<void> {
+    try {
+      await this.rabbitmqService?.publish('brand', action, {
+        id: brand.id,
+        name: brand.name,
+        created_by: brand.created_by,
+        created_at: brand.created_at.toISOString(),
+        updated_at: brand.updated_at.toISOString(),
+        deleted_at: brand.deleted_at?.toISOString() ?? null,
+      });
     } catch {
       return undefined;
     }

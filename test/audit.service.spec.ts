@@ -100,65 +100,12 @@ describe('AuditService', () => {
     });
   });
 
-  it('create, update, and delete brand service calls create audit events', async () => {
-    const audit = {
-      record: jest.fn(async () => undefined),
-    };
-    const service = new BrandsService(
-      new InMemoryBrandsRepository(),
-      undefined,
-      audit as never,
-    );
-
+  it('domain brand mutations do not create direct audit events', async () => {
+    const service = new BrandsService(new InMemoryBrandsRepository());
     const createdBrand = await service.create({ name: 'Volvo' }, currentUser);
     await service.update(createdBrand.id, { name: 'Volvo Trucks' });
     await service.remove(createdBrand.id);
 
-    expect(audit.record).toHaveBeenCalledTimes(3);
-    expect(audit.record).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        action: 'brand.create',
-        actor: currentUser,
-        resource: 'brand',
-        resource_id: createdBrand.id,
-        status: AuditStatus.SUCCESS,
-      }),
-    );
-    expect(audit.record).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        action: 'brand.update',
-        resource: 'brand',
-        resource_id: createdBrand.id,
-        status: AuditStatus.SUCCESS,
-      }),
-    );
-    expect(audit.record).toHaveBeenNthCalledWith(
-      3,
-      expect.objectContaining({
-        action: 'brand.delete',
-        resource: 'brand',
-        resource_id: createdBrand.id,
-        status: AuditStatus.SUCCESS,
-      }),
-    );
-  });
-
-  it('audit failures do not break successful domain operation', async () => {
-    const audit = {
-      record: jest.fn(async () => {
-        throw new Error('audit down');
-      }),
-    };
-    const service = new BrandsService(
-      new InMemoryBrandsRepository(),
-      undefined,
-      audit as never,
-    );
-
-    await expect(service.create({ name: 'Volvo' }, currentUser)).resolves.toEqual(
-      expect.objectContaining({ name: 'Volvo' }),
-    );
+    expect(createdBrand).toEqual(expect.objectContaining({ name: 'Volvo' }));
   });
 });

@@ -8,8 +8,6 @@ import {
 import { randomUUID } from 'crypto';
 import { FindOneOptions, IsNull } from 'typeorm';
 
-import { AuditService } from '../audit/audit.service';
-import { AuditStatus } from '../audit/audit-event.type';
 import { Brand } from '../brands/brand.entity';
 import { BrandResponseDto } from '../brands/dto/brand-response.dto';
 import { BrandsService } from '../brands/brands.service';
@@ -43,8 +41,6 @@ export class VehicleModelsService {
     private readonly brandsService: BrandsService,
     @Optional()
     private readonly vehicleCacheService?: VehicleCacheService,
-    @Optional()
-    private readonly auditService?: AuditService,
   ) {}
 
   async create(
@@ -66,15 +62,6 @@ export class VehicleModelsService {
     });
 
     const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
-    await this.recordAudit(
-      'vehicle_model.create',
-      savedVehicleModel.id,
-      currentUser,
-      {
-        name: savedVehicleModel.name,
-        brand_id: savedVehicleModel.brand_id,
-      },
-    );
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -113,10 +100,6 @@ export class VehicleModelsService {
     }
 
     const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
-    await this.recordAudit('vehicle_model.update', savedVehicleModel.id, undefined, {
-      name: savedVehicleModel.name,
-      brand_id: savedVehicleModel.brand_id,
-    });
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -126,7 +109,6 @@ export class VehicleModelsService {
     vehicleModel.deleted_at = new Date();
 
     const savedVehicleModel = await this.saveVehicleModel(vehicleModel);
-    await this.recordAudit('vehicle_model.delete', savedVehicleModel.id);
 
     return VehicleModelResponseDto.fromEntity(savedVehicleModel);
   }
@@ -196,26 +178,6 @@ export class VehicleModelsService {
   private async invalidateVehicleCache(): Promise<void> {
     try {
       await this.vehicleCacheService?.invalidateVehicles();
-    } catch {
-      return undefined;
-    }
-  }
-
-  private async recordAudit(
-    action: string,
-    resourceId: string,
-    actor?: AuthenticatedUser,
-    metadata?: Record<string, unknown>,
-  ): Promise<void> {
-    try {
-      await this.auditService?.record({
-        action,
-        actor,
-        resource: 'vehicle_model',
-        resource_id: resourceId,
-        status: AuditStatus.SUCCESS,
-        metadata,
-      });
     } catch {
       return undefined;
     }

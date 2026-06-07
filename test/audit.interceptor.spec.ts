@@ -21,35 +21,43 @@ describe('AuditInterceptor', () => {
     } as ExecutionContext;
   }
 
-  it('creates audit events for successful write requests', async () => {
-    const audit = { record: jest.fn(async () => undefined) };
-    const interceptor = new AuditInterceptor(audit as never);
-    const next: CallHandler = {
-      handle: () => of({ id: 'created-id' }),
-    };
+  it.each([
+    ['POST', '/brands', 'brand.create', 'brand'],
+    ['POST', '/vehicle-models', 'vehicle_model.create', 'vehicle_model'],
+    ['POST', '/vehicles', 'vehicle.create', 'vehicle'],
+  ])(
+    'creates one audit event for successful %s %s requests',
+    async (method, path, action, resource) => {
+      const audit = { record: jest.fn(async () => undefined) };
+      const interceptor = new AuditInterceptor(audit as never);
+      const next: CallHandler = {
+        handle: () => of({ id: 'created-id' }),
+      };
 
-    await new Promise<void>((resolve, reject) => {
-      interceptor.intercept(context('POST', '/brands'), next).subscribe({
-        complete: resolve,
-        error: reject,
+      await new Promise<void>((resolve, reject) => {
+        interceptor.intercept(context(method, path), next).subscribe({
+          complete: resolve,
+          error: reject,
+        });
       });
-    });
 
-    expect(audit.record).toHaveBeenCalledWith({
-      action: 'brand.create',
-      actor: {
-        id: 'user-id',
-        nickname: 'aivacol',
-      },
-      resource: 'brand',
-      resource_id: 'created-id',
-      status: AuditStatus.SUCCESS,
-      metadata: {
-        method: 'POST',
-        path: '/brands',
-      },
-    });
-  });
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith({
+        action,
+        actor: {
+          id: 'user-id',
+          nickname: 'aivacol',
+        },
+        resource,
+        resource_id: 'created-id',
+        status: AuditStatus.SUCCESS,
+        metadata: {
+          method,
+          path,
+        },
+      });
+    },
+  );
 
   it('creates failed audit events when write requests fail', async () => {
     const audit = { record: jest.fn(async () => undefined) };

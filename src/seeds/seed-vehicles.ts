@@ -2,10 +2,11 @@ import 'reflect-metadata';
 
 import { readFile } from 'fs/promises';
 import { resolve } from 'path';
+import { config as loadEnv } from 'dotenv';
+import { DataSource } from 'typeorm';
 import { IsNull } from 'typeorm';
 
 import { Brand } from '../brands/brand.entity';
-import dataSource from '../database/data-source';
 import { User } from '../users/user.entity';
 import { VehicleModel } from '../vehicle-models/vehicle-model.entity';
 import { normalizeLicensePlate } from '../vehicles/utils/normalize-license-plate';
@@ -28,7 +29,10 @@ async function loadSeedVehicles(): Promise<SeedVehicle[]> {
 }
 
 async function main(): Promise<void> {
+  loadEnv();
+  useHostDatabaseWhenRunningLocally();
   const seedVehicles = await loadSeedVehicles();
+  const { default: dataSource } = await import('../database/data-source');
 
   await dataSource.initialize();
 
@@ -101,10 +105,25 @@ async function main(): Promise<void> {
   await dataSource.destroy();
 }
 
-main().catch(async (error: unknown) => {
-  if (dataSource.isInitialized) {
-    await dataSource.destroy();
+function useHostDatabaseWhenRunningLocally(): void {
+  if (
+    process.env.DB_HOST === 'sqlserver' &&
+    process.env.RUNNING_IN_DOCKER !== 'true'
+  ) {
+    process.env.DB_HOST = 'localhost';
   }
+}
+
+main().catch(async (error: unknown) => {
+  void closeDataSourceIfInitialized();
 
   throw error;
 });
+
+async function closeDataSourceIfInitialized(): Promise<void> {
+  const { default: dataSource } = await import('../database/data-source');
+
+  if (dataSource instanceof DataSource && dataSource.isInitialized) {
+    await dataSource.destroy();
+  }
+}

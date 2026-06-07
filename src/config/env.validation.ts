@@ -39,6 +39,33 @@ class EnvironmentVariables {
   @ValidateIf((environment) => environment.NODE_ENV !== 'test')
   @IsString()
   @IsNotEmpty()
+  DB_HOST!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  DB_PORT!: number;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  DB_USERNAME!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  DB_PASSWORD!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  DB_DATABASE!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
   REDIS_HOST!: string;
 
   @ValidateIf((environment) => environment.NODE_ENV !== 'test')
@@ -63,6 +90,16 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   MONGODB_URI!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  RABBITMQ_URL!: string;
+
+  @ValidateIf((environment) => environment.NODE_ENV !== 'test')
+  @IsString()
+  @IsNotEmpty()
+  RABBITMQ_EXCHANGE!: string;
 }
 
 export function validateEnvironment(

@@ -1,1 +1,5 @@
 .worktrees/
+.env
+dist/
+node_modules/
+tsconfig.build.tsbuildinfo

@@ -1,41 +1,41 @@
 [
   {
-    "brand": "Volvo",
-    "model": "FH 540",
-    "license_plate": "BRA2E19",
-    "chassis": "9BVFH5400PT000001",
-    "renavam": "12345678901",
-    "year": 2023
-  },
-  {
-    "brand": "Scania",
-    "model": "R 450",
-    "license_plate": "RTA4C58",
-    "chassis": "9BSR45000NT000002",
-    "renavam": "12345678902",
-    "year": 2022
-  },
-  {
-    "brand": "Mercedes-Benz",
-    "model": "Actros 2651",
-    "license_plate": "MBC7H41",
-    "chassis": "9BM265100PT000003",
-    "renavam": "12345678903",
-    "year": 2024
-  },
-  {
     "brand": "Volkswagen",
-    "model": "Delivery 11.180",
-    "license_plate": "DLY1A80",
-    "chassis": "9BWD11180MT000004",
-    "renavam": "12345678904",
+    "model": "Gol 1.6",
+    "license_plate": "BRA2E19",
+    "chassis": "9BWZZZ377VT000001",
+    "renavam": "12345678901",
     "year": 2021
   },
   {
-    "brand": "Iveco",
-    "model": "Daily 35-150",
+    "brand": "Fiat",
+    "model": "Strada Volcano",
+    "license_plate": "RTA4C58",
+    "chassis": "9BD281BLYMY000002",
+    "renavam": "12345678902",
+    "year": 2023
+  },
+  {
+    "brand": "Chevrolet",
+    "model": "Onix LT",
+    "license_plate": "MBC7H41",
+    "chassis": "9BGKL48U0NB000003",
+    "renavam": "12345678903",
+    "year": 2022
+  },
+  {
+    "brand": "Toyota",
+    "model": "Corolla XEi",
+    "license_plate": "DLY1A80",
+    "chassis": "9BRBD48E0P0000004",
+    "renavam": "12345678904",
+    "year": 2024
+  },
+  {
+    "brand": "Jeep",
+    "model": "Renegade Longitude",
     "license_plate": "IVE3D50",
-    "chassis": "93Z351500PT000005",
+    "chassis": "98861115PPK000005",
     "renavam": "12345678905",
     "year": 2023
   }

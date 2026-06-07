@@ -1,0 +1,42 @@
+[
+  {
+    "brand": "Volkswagen",
+    "model": "Gol 1.6",
+    "license_plate": "BRA2E19",
+    "chassis": "9BWZZZ377VT000001",
+    "renavam": "12345678901",
+    "year": 2021
+  },
+  {
+    "brand": "Fiat",
+    "model": "Strada Volcano",
+    "license_plate": "RTA4C58",
+    "chassis": "9BD281BLYMY000002",
+    "renavam": "12345678902",
+    "year": 2023
+  },
+  {
+    "brand": "Chevrolet",
+    "model": "Onix LT",
+    "license_plate": "MBC7H41",
+    "chassis": "9BGKL48U0NB000003",
+    "renavam": "12345678903",
+    "year": 2022
+  },
+  {
+    "brand": "Toyota",
+    "model": "Corolla XEi",
+    "license_plate": "DLY1A80",
+    "chassis": "9BRBD48E0P0000004",
+    "renavam": "12345678904",
+    "year": 2024
+  },
+  {
+    "brand": "Jeep",
+    "model": "Renegade Longitude",
+    "license_plate": "IVE3D50",
+    "chassis": "98861115PPK000005",
+    "renavam": "12345678905",
+    "year": 2023
+  }
+]

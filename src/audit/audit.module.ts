@@ -12,6 +12,15 @@ const inMemoryAuditEventModelProvider = {
   provide: getModelToken(AuditEvent.name),
   useValue: {
     create: async (event: unknown) => event,
+    find: () => ({
+      sort: () => ({
+        limit: () => ({
+          lean: () => ({
+            exec: async () => [],
+          }),
+        }),
+      }),
+    }),
   },
 };
 

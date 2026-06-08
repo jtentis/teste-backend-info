@@ -9,7 +9,7 @@ import { CreateAuditEvent } from './audit-event.type';
 export class AuditService {
   constructor(
     @InjectModel(AuditEvent.name)
-    private readonly auditEventModel: Pick<Model<AuditEvent>, 'create'>,
+    private readonly auditEventModel: Pick<Model<AuditEvent>, 'create' | 'find'>,
   ) {}
 
   async record(event: CreateAuditEvent): Promise<void> {
@@ -26,6 +26,19 @@ export class AuditService {
       });
     } catch {
       return undefined;
+    }
+  }
+
+  async listRecent(limit = 20): Promise<AuditEvent[]> {
+    try {
+      return await this.auditEventModel
+        .find()
+        .sort({ created_at: -1 })
+        .limit(limit)
+        .lean<AuditEvent[]>()
+        .exec();
+    } catch {
+      return [];
     }
   }
 }

@@ -18,6 +18,7 @@ export interface CacheClient {
   ): Promise<unknown>;
   keys(pattern: string): Promise<string[]>;
   del(...keys: string[]): Promise<unknown>;
+  ttl?(key: string): Promise<number>;
 }
 
 type CachedVehicleResponse = VehicleResponseDto & {
@@ -75,6 +76,46 @@ export class VehicleCacheService {
       }
     } catch {
       return undefined;
+    }
+  }
+
+  async inspectVehicles(): Promise<
+    Array<{
+      key: string;
+      ttl: number | null;
+      kind: 'vehicle_list' | 'vehicle_detail';
+      summary: string;
+    }>
+  > {
+    try {
+      const keys = await this.cacheClient.keys('vehicles:*');
+      const entries = await Promise.all(
+        keys.map(async (key) => {
+          const payload = await this.cacheClient.get(key);
+          const ttl = this.cacheClient.ttl
+            ? await this.cacheClient.ttl(key)
+            : null;
+          const kind: 'vehicle_list' | 'vehicle_detail' = key.includes(':id:')
+            ? 'vehicle_detail'
+            : 'vehicle_list';
+          const parsed = payload ? JSON.parse(payload) : null;
+
+          return {
+            key,
+            ttl: ttl !== null && ttl >= 0 ? ttl : null,
+            kind,
+            summary: Array.isArray(parsed)
+              ? `${parsed.length} item(ns)`
+              : parsed?.license_plate
+                ? `placa ${parsed.license_plate}`
+                : 'sem resumo',
+          };
+        }),
+      );
+
+      return entries.sort((left, right) => left.key.localeCompare(right.key));
+    } catch {
+      return [];
     }
   }
 
@@ -167,6 +208,10 @@ export class RedisCacheClient implements CacheClient, OnModuleDestroy {
     return this.redis.del(...keys);
   }
 
+  async ttl(key: string): Promise<number> {
+    return this.redis.ttl(key);
+  }
+
   async onModuleDestroy(): Promise<void> {
     this.redis.disconnect();
   }
@@ -221,5 +266,19 @@ export class InMemoryCacheClient implements CacheClient {
     }
 
     return keys.length;
+  }
+
+  async ttl(key: string): Promise<number> {
+    const entry = this.store.get(key);
+
+    if (!entry) {
+      return -2;
+    }
+
+    if (entry.expiresAt === null) {
+      return -1;
+    }
+
+    return Math.max(0, Math.ceil((entry.expiresAt - Date.now()) / 1000));
   }
 }

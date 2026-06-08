@@ -15,6 +15,9 @@ export class RabbitmqService implements OnModuleDestroy {
   private channel?: amqp.Channel;
   private readonly exchange: string;
   private readonly url?: string;
+  private readonly recentEvents: Array<
+    DomainEvent & { routingKey: string; status: 'published' | 'skipped' }
+  > = [];
 
   constructor(private readonly configService: ConfigService) {
     this.url = this.configService.get<string>('RABBITMQ_URL');
@@ -40,6 +43,11 @@ export class RabbitmqService implements OnModuleDestroy {
       const channel = await this.getChannel();
 
       if (!channel) {
+        this.pushRecentEvent({
+          ...event,
+          routingKey,
+          status: 'skipped',
+        });
         return;
       }
 
@@ -52,9 +60,21 @@ export class RabbitmqService implements OnModuleDestroy {
           deliveryMode: 2,
         },
       );
+
+      this.pushRecentEvent({
+        ...event,
+        routingKey,
+        status: 'published',
+      });
     } catch {
       return undefined;
     }
+  }
+
+  getRecentEvents(): Array<
+    DomainEvent & { routingKey: string; status: 'published' | 'skipped' }
+  > {
+    return [...this.recentEvents].reverse();
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -86,5 +106,15 @@ export class RabbitmqService implements OnModuleDestroy {
     this.channel = channel;
 
     return this.channel;
+  }
+
+  private pushRecentEvent(
+    event: DomainEvent & { routingKey: string; status: 'published' | 'skipped' },
+  ): void {
+    this.recentEvents.push(event);
+
+    if (this.recentEvents.length > 50) {
+      this.recentEvents.shift();
+    }
   }
 }
